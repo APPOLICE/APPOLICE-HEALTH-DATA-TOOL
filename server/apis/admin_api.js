@@ -696,8 +696,252 @@ adminApp.put(
   })
 );
 
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const getAnalyticsFilters = (query) => {
+  const filters = {};
+  const expressions = [];
+  const addTextFilter = (field, value) => {
+    if (typeof value === "string" && value.trim()) {
+      filters[field] = { $regex: escapeRegex(value.trim()), $options: "i" };
+    }
+  };
+  const addNumberRange = (field, minimum, maximum) => {
+    const min = minimum === undefined || minimum === "" ? null : Number(minimum);
+    const max = maximum === undefined || maximum === "" ? null : Number(maximum);
+    if (min === null && max === null) return;
+
+    const comparisons = [];
+    if (min !== null && Number.isFinite(min)) comparisons.push({ $gte: ["$$number", min] });
+    if (max !== null && Number.isFinite(max)) comparisons.push({ $lte: ["$$number", max] });
+    if (!comparisons.length) return;
+    expressions.push({
+      $let: {
+        vars: {
+          number: {
+            $convert: { input: `$${field}`, to: "double", onError: null, onNull: null }
+          }
+        },
+        in: { $and: [{ $ne: ["$$number", null] }, ...comparisons] }
+      }
+    });
+  };
+
+  const role = typeof query.role === "string" ? query.role.trim() : "";
+  if (role) filters.Role = role;
+
+  addTextFilter("Name", query.name);
+  addTextFilter("District", query.district);
+  addTextFilter("Communicable_Diseases", query.comm);
+  addTextFilter("NonCommunicable_Diseases", query.nonComm);
+  if (filters.Communicable_Diseases) {
+    filters.Communicable_Diseases = {
+      $elemMatch: filters.Communicable_Diseases
+    };
+  }
+  if (filters.NonCommunicable_Diseases) {
+    filters.NonCommunicable_Diseases = {
+      $elemMatch: filters.NonCommunicable_Diseases
+    };
+  }
+
+  if (typeof query.medicine === "string" && query.medicine.trim()) {
+    filters.Medicines = {
+      $elemMatch: { Medicine_Name: { $regex: escapeRegex(query.medicine.trim()), $options: "i" } }
+    };
+  }
+  if (typeof query.test === "string" && query.test.trim()) {
+    filters.Tests = {
+      $elemMatch: { Test_Name: { $regex: escapeRegex(query.test.trim()), $options: "i" } }
+    };
+  }
+
+  const ageRange = {};
+  const ageMin = Number(query.ageMin);
+  const ageMax = Number(query.ageMax);
+  if (query.ageMin !== undefined && query.ageMin !== "" && Number.isFinite(ageMin)) ageRange.$gte = ageMin;
+  if (query.ageMax !== undefined && query.ageMax !== "" && Number.isFinite(ageMax)) ageRange.$lte = ageMax;
+  if (Object.keys(ageRange).length) filters.Age = ageRange;
+
+  addNumberRange("Height", query.heightMin, query.heightMax);
+  addNumberRange("Weight", query.weightMin, query.weightMax);
+
+  if (query.abnormalOnly === "true") {
+    expressions.push({
+      $anyElementTrue: [{
+        $map: {
+          input: { $ifNull: ["$Tests", []] },
+          as: "test",
+          in: {
+            $let: {
+              vars: {
+                value: {
+                  $convert: {
+                    input: "$$test.Result_Value",
+                    to: "double",
+                    onError: null,
+                    onNull: null
+                  }
+                },
+                range: { $ifNull: ["$$test.Reference_Range", ""] }
+              },
+              in: {
+                $or: [
+                  {
+                    $and: [
+                      { $ne: ["$$value", null] },
+                      { $regexMatch: { input: "$$range", regex: "–" } },
+                      {
+                        $and: [
+                          {
+                            $ne: [
+                              {
+                                $convert: {
+                                  input: { $arrayElemAt: [{ $split: ["$$range", "–"] }, 0] },
+                                  to: "double",
+                                  onError: null,
+                                  onNull: null
+                                }
+                              },
+                              null
+                            ]
+                          },
+                          {
+                            $ne: [
+                              {
+                                $convert: {
+                                  input: { $arrayElemAt: [{ $split: ["$$range", "–"] }, 1] },
+                                  to: "double",
+                                  onError: null,
+                                  onNull: null
+                                }
+                              },
+                              null
+                            ]
+                          },
+                          {
+                            $or: [
+                              {
+                                $lt: [
+                                  "$$value",
+                                  {
+                                    $convert: {
+                                      input: { $arrayElemAt: [{ $split: ["$$range", "–"] }, 0] },
+                                      to: "double",
+                                      onError: null,
+                                      onNull: null
+                                    }
+                                  }
+                                ]
+                              },
+                              {
+                                $gt: [
+                                  "$$value",
+                                  {
+                                    $convert: {
+                                      input: { $arrayElemAt: [{ $split: ["$$range", "–"] }, 1] },
+                                      to: "double",
+                                      onError: null,
+                                      onNull: null
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    $and: [
+                      { $ne: ["$$value", null] },
+                      { $regexMatch: { input: "$$range", regex: "^<" } },
+                      {
+                        $ne: [
+                          {
+                            $convert: {
+                              input: { $substrCP: ["$$range", 1, 100] },
+                              to: "double",
+                              onError: null,
+                              onNull: null
+                            }
+                          },
+                          null
+                        ]
+                      },
+                      {
+                        $gte: [
+                          "$$value",
+                          {
+                            $convert: {
+                              input: { $substrCP: ["$$range", 1, 100] },
+                              to: "double",
+                              onError: null,
+                              onNull: null
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    $and: [
+                      { $ne: ["$$value", null] },
+                      { $regexMatch: { input: "$$range", regex: "^>" } },
+                      {
+                        $ne: [
+                          {
+                            $convert: {
+                              input: { $substrCP: ["$$range", 1, 100] },
+                              to: "double",
+                              onError: null,
+                              onNull: null
+                            }
+                          },
+                          null
+                        ]
+                      },
+                      {
+                        $lte: [
+                          "$$value",
+                          {
+                            $convert: {
+                              input: { $substrCP: ["$$range", 1, 100] },
+                              to: "double",
+                              onError: null,
+                              onNull: null
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }]
+    });
+  }
+
+  const match = {};
+  if (Object.keys(filters).length) Object.assign(match, filters);
+  if (expressions.length) match.$expr = { $and: expressions };
+  return Object.keys(match).length ? [{ $match: match }] : [];
+};
+
 adminApp.get("/analytics/all", async (req, res) => {
   try {
+    const gender = typeof req.query.gender === "string" ? req.query.gender.trim() : "";
+    if (gender && !["male", "female", "other"].includes(gender.toLowerCase())) {
+      return res.status(400).json({ message: "Invalid gender filter" });
+    }
+    const genderMatch = gender
+      ? { Gender: { $regex: `^\\s*${escapeRegex(gender)}\\s*$`, $options: "i" } }
+      : null;
+
     /* ================================
        EMPLOYEE PIPELINE (ALL INSTITUTES)
     =================================*/
@@ -902,17 +1146,40 @@ adminApp.get("/analytics/all", async (req, res) => {
             }
           },
 
-          Tests: [],
-          Medicines: [],
+          Tests: {
+            $reduce: {
+              input: "$diagnosis",
+              initialValue: [],
+              in: { $concatArrays: ["$$value", "$$this.Tests"] }
+            }
+          },
 
-          First_Visit: { $min: "$diagnosis.createdAt" },
-          Last_Visit: { $max: "$diagnosis.createdAt" }
+          Medicines: {
+            $reduce: {
+              input: "$prescriptions",
+              initialValue: [],
+              in: { $concatArrays: ["$$value", "$$this.Medicines"] }
+            }
+          },
+
+          First_Visit_Date: { $min: "$diagnosis.createdAt" },
+          Last_Visit_Date: { $max: "$diagnosis.createdAt" }
         }
       }
     ];
 
-    const employees = await Employee.aggregate(employeePipeline);
-    const family = await FamilyMember.aggregate(familyPipeline);
+    if (genderMatch) {
+      employeePipeline.unshift({ $match: genderMatch });
+      familyPipeline.unshift({ $match: genderMatch });
+    }
+
+    const reportFilters = getAnalyticsFilters(req.query);
+    employeePipeline.push(...reportFilters);
+    familyPipeline.push(...reportFilters);
+
+    const role = typeof req.query.role === "string" ? req.query.role.trim() : "";
+    const employees = role === "Family" ? [] : await Employee.aggregate(employeePipeline);
+    const family = role === "Employee" ? [] : await FamilyMember.aggregate(familyPipeline);
     const combined = [...employees, ...family].sort((a, b) => {
       const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
       const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;

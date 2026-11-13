@@ -2,6 +2,7 @@
 import axios from "axios";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./AdminDashboard.css";
+import { APP_HEADER_HEIGHT } from "../GlobalHeader";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -108,6 +109,70 @@ export default function InstituteReports() {
           .institute-reports-page .form-control:focus {
             border-color: #60A5FA;
             box-shadow: 0 0 0 0.18rem rgba(96, 165, 250, 0.14);
+          }
+
+          .combined-medicines-modal .modal-dialog {
+            width: calc(100% - 2rem);
+            max-width: min(1140px, calc(100vw - 2rem));
+            margin: 32px auto 12px;
+          }
+
+          .combined-medicines-modal .modal-content {
+            display: flex;
+            flex-direction: column;
+            max-height: min(80vh, calc(100vh - var(--app-header-height) - 44px));
+            max-height: min(80dvh, calc(100dvh - var(--app-header-height) - 44px));
+            overflow: hidden;
+          }
+
+          .combined-medicines-modal {
+            top: var(--app-header-height);
+            bottom: 0;
+            height: auto;
+            z-index: 1100;
+            overflow-y: auto;
+          }
+
+          .combined-medicines-modal .modal-header {
+            flex: 0 0 auto;
+            justify-content: space-between;
+            gap: 1rem;
+            background: linear-gradient(135deg, #dbeafe, #eff6ff);
+            color: #172554;
+            border-bottom: 1px solid rgba(191, 219, 254, 0.8);
+            border-radius: 24px 24px 0 0;
+          }
+
+          .combined-medicines-modal .modal-header h5 {
+            margin: 0;
+            padding-right: 0.5rem;
+            color: #172554;
+            font-weight: 700;
+          }
+
+          .combined-medicines-modal .modal-header .btn-close {
+            flex: 0 0 auto;
+            width: 2rem;
+            height: 2rem;
+            padding: 0.5rem;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.92);
+            box-shadow: 0 4px 10px rgba(30, 64, 175, 0.16);
+            opacity: 1;
+          }
+
+          .combined-medicines-modal .modal-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+          }
+
+          @media (max-width: 575.98px) {
+            .combined-medicines-modal .modal-dialog {
+              width: calc(100% - 1rem);
+              max-width: calc(100vw - 1rem);
+              margin: 32px auto 12px;
+            }
           }
 
           .institute-reports-page .table {
@@ -277,19 +342,26 @@ export default function InstituteReports() {
           MEDICINES MODAL
       ================================*/}
       {selectedInstitute && (
-        <div className="modal show fade d-block admin-modal-backdrop">
-          <div className="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div
+          className="modal show fade d-block admin-modal-backdrop combined-medicines-modal"
+          style={{ "--app-header-height": `${APP_HEADER_HEIGHT}px` }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="combined-medicines-title"
+        >
+          <div className="modal-dialog modal-xl">
             <div className="modal-content admin-modal-content">
               <div className="modal-header">
-                <h5>{selectedInstitute.Institute_Name} – Medicines Inventory</h5>
+                <h5 id="combined-medicines-title">Combined Medicines</h5>
                 <button
-                  className="btn-close btn-close-white"
+                  type="button"
+                  className="btn-close"
+                  aria-label="Close medicines dialog"
                   onClick={() => setSelectedInstitute(null)}
                 />
               </div>
 
-              <div className="modal-body">
-                <h6 className="text-primary">Combined Medicines</h6>
+              <div className="modal-body combined-medicines-modal__body">
                 <h6 className="text-success">Normal Stock</h6>
                 <table className="table table-sm table-bordered">
                   <thead>
@@ -329,8 +401,6 @@ export default function InstituteReports() {
                       ))}
                   </tbody>
                 </table>
-
-
               </div>
             </div>
           </div>

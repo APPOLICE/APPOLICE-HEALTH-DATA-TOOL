@@ -155,9 +155,11 @@ const downloadPDF = (data) => {
 export default function EmployeeReports() {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [filtersLoading, setFiltersLoading] = useState(true);
 
   /* Filters */
   const [role, setRole] = useState("");
+  const [gender, setGender] = useState("");
   const [name, setName] = useState("");
   const [district, setDistrict] = useState("");
   const [comm, setComm] = useState("");
@@ -201,59 +203,86 @@ export default function EmployeeReports() {
   const [expandedRow, setExpandedRow] = useState(null);
 
   useEffect(() => {
-    axios
-      .get(`${BACKEND_URL}/admin-api/analytics/all`)
-      .then(res => {
-        setRows(res.data || []);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  }, []);
+    let active = true;
+    setFiltersLoading(true);
+    const timeout = setTimeout(() => {
+      axios
+        .get(`${BACKEND_URL}/admin-api/analytics/all`, {
+          params: {
+            role,
+            gender,
+            name,
+            district,
+            comm,
+            nonComm,
+            medicine,
+            test,
+            ageMin,
+            ageMax,
+            heightMin,
+            heightMax,
+            weightMin,
+            weightMax,
+            abnormalOnly
+          }
+        })
+        .then(res => {
+          if (active) setRows(res.data || []);
+        })
+        .catch(() => {
+          if (active) setRows([]);
+        })
+        .finally(() => {
+          if (active) {
+            setLoading(false);
+            setFiltersLoading(false);
+          }
+        });
+    }, 250);
 
-  const filteredRows = rows.filter(r => {
-    const match = (v, f) =>
-      !f || (v && v.toString().toLowerCase().includes(f.toLowerCase()));
-
-    const ageOK =
-      (!ageMin || r.Age >= ageMin) &&
-      (!ageMax || r.Age <= ageMax);
-
-    const toNumber = (v) => {
-      if (v === null || v === undefined || v === "") return null;
-      const n = Number(v);
-      return isNaN(n) ? null : n;
+    return () => {
+      active = false;
+      clearTimeout(timeout);
     };
+  }, [
+    role,
+    gender,
+    name,
+    district,
+    comm,
+    nonComm,
+    medicine,
+    test,
+    ageMin,
+    ageMax,
+    heightMin,
+    heightMax,
+    weightMin,
+    weightMax,
+    abnormalOnly
+  ]);
 
-    const hMin = toNumber(heightMin);
-    const hMax = toNumber(heightMax);
-    const wMin = toNumber(weightMin);
-    const wMax = toNumber(weightMax);
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [
+    role,
+    gender,
+    name,
+    district,
+    comm,
+    nonComm,
+    medicine,
+    test,
+    ageMin,
+    ageMax,
+    heightMin,
+    heightMax,
+    weightMin,
+    weightMax,
+    abnormalOnly
+  ]);
 
-    const heightOK =
-      (hMin === null || (r.Height !== undefined && r.Height !== null && Number(r.Height) >= hMin)) &&
-      (hMax === null || (r.Height !== undefined && r.Height !== null && Number(r.Height) <= hMax));
-
-    const weightOK =
-      (wMin === null || (r.Weight !== undefined && r.Weight !== null && Number(r.Weight) >= wMin)) &&
-      (wMax === null || (r.Weight !== undefined && r.Weight !== null && Number(r.Weight) <= wMax));
-
-    const hasAbnormal =
-      r.Tests?.some(t => isAbnormal(t.Result_Value, t.Reference_Range));
-
-    return (
-      (!role || r.Role === role) &&
-      match(r.Name, name) &&
-      match(r.District, district) &&
-      match((r.Communicable_Diseases || []).join(" "), comm) &&
-      match((r.NonCommunicable_Diseases || []).join(" "), nonComm) &&
-      match((r.Medicines || []).map(m => m.Medicine_Name).join(" "), medicine) &&
-      match((r.Tests || []).map(t => t.Test_Name).join(" "), test) &&
-      ageOK &&
-      heightOK &&
-      weightOK &&
-      (!abnormalOnly || hasAbnormal)
-    );
-  });
+  const filteredRows = rows;
 
   /* Pagination logic */
   const indexOfLast = currentPage * rowsPerPage;
@@ -380,6 +409,14 @@ export default function EmployeeReports() {
                     ))}
                   </select>
                 )},
+                { el: (
+                  <select className="form-control" value={gender} onChange={e => setGender(e.target.value)}>
+                    <option value="">All Genders</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                )},
                 { el: <input className="form-control" placeholder="Name" value={name} onChange={e => setName(e.target.value)} /> },
                 { el: <input className="form-control" placeholder="District" value={district} onChange={e => setDistrict(e.target.value)} /> },
                 { el: <input className="form-control" placeholder="Communicable Disease" value={comm} onChange={e => setComm(e.target.value)} /> },
@@ -449,7 +486,7 @@ export default function EmployeeReports() {
                 <button
                   className="btn me-2 px-4"
                   onClick={() => downloadCSV(filteredRows)}
-                  disabled={!filteredRows.length}
+                  disabled={filtersLoading || !filteredRows.length}
                   style={{
                     borderRadius: "16px",
                     paddingTop: "10px",
@@ -466,7 +503,7 @@ export default function EmployeeReports() {
                 <button
                   className="btn px-4"
                   onClick={() => downloadPDF(filteredRows)}
-                  disabled={!filteredRows.length}
+                  disabled={filtersLoading || !filteredRows.length}
                   style={{
                     borderRadius: "16px",
                     paddingTop: "10px",

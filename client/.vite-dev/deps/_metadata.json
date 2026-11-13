@@ -1,109 +1,109 @@
 {
-  "hash": "8800ad29",
-  "configHash": "ce51ea12",
-  "lockfileHash": "d83ec225",
-  "browserHash": "72a7a161",
+  "hash": "25a0f0b7",
+  "configHash": "d022bc63",
+  "lockfileHash": "759d50d7",
+  "browserHash": "8b4bedc8",
   "optimized": {
     "react": {
       "src": "../../node_modules/react/index.js",
       "file": "react.js",
-      "fileHash": "7802fd99",
+      "fileHash": "f6e3e7f2",
       "needsInterop": true
     },
     "react-dom": {
       "src": "../../node_modules/react-dom/index.js",
       "file": "react-dom.js",
-      "fileHash": "a462a952",
+      "fileHash": "defda238",
       "needsInterop": true
     },
     "react/jsx-dev-runtime": {
       "src": "../../node_modules/react/jsx-dev-runtime.js",
       "file": "react_jsx-dev-runtime.js",
-      "fileHash": "e8b04bf3",
+      "fileHash": "452e686d",
       "needsInterop": true
     },
     "react/jsx-runtime": {
       "src": "../../node_modules/react/jsx-runtime.js",
       "file": "react_jsx-runtime.js",
-      "fileHash": "2b11c71d",
+      "fileHash": "0402375b",
       "needsInterop": true
     },
     "axios": {
       "src": "../../node_modules/axios/index.js",
       "file": "axios.js",
-      "fileHash": "c5e48c22",
+      "fileHash": "55fb0193",
       "needsInterop": false
     },
     "bootstrap/dist/js/bootstrap.bundle.min.js": {
       "src": "../../node_modules/bootstrap/dist/js/bootstrap.bundle.min.js",
       "file": "bootstrap_dist_js_bootstrap__bundle__min__js.js",
-      "fileHash": "11c83d06",
+      "fileHash": "b7659afa",
       "needsInterop": true
     },
     "chart.js": {
       "src": "../../node_modules/chart.js/dist/chart.js",
       "file": "chart__js.js",
-      "fileHash": "7cd966da",
+      "fileHash": "39661eb2",
       "needsInterop": false
     },
     "file-saver": {
       "src": "../../node_modules/file-saver/dist/FileSaver.min.js",
       "file": "file-saver.js",
-      "fileHash": "deecaaca",
+      "fileHash": "5be1d69c",
       "needsInterop": true
     },
     "html2canvas": {
       "src": "../../node_modules/html2canvas/dist/html2canvas.esm.js",
       "file": "html2canvas.js",
-      "fileHash": "bfcafe00",
+      "fileHash": "cfc0b180",
       "needsInterop": false
     },
     "jspdf": {
       "src": "../../node_modules/jspdf/dist/jspdf.es.min.js",
       "file": "jspdf.js",
-      "fileHash": "8ab27085",
+      "fileHash": "15592e9a",
       "needsInterop": false
     },
     "jspdf-autotable": {
       "src": "../../node_modules/jspdf-autotable/dist/jspdf.plugin.autotable.mjs",
       "file": "jspdf-autotable.js",
-      "fileHash": "965688e5",
+      "fileHash": "67846ada",
       "needsInterop": false
     },
     "react-chartjs-2": {
       "src": "../../node_modules/react-chartjs-2/dist/index.js",
       "file": "react-chartjs-2.js",
-      "fileHash": "360e0d9f",
+      "fileHash": "e4b13c40",
       "needsInterop": false
     },
     "react-dom/client": {
       "src": "../../node_modules/react-dom/client.js",
       "file": "react-dom_client.js",
-      "fileHash": "661ea2f9",
+      "fileHash": "4052ee37",
       "needsInterop": true
     },
     "react-icons/fa": {
       "src": "../../node_modules/react-icons/fa/index.mjs",
       "file": "react-icons_fa.js",
-      "fileHash": "172b3150",
+      "fileHash": "b5a0e542",
       "needsInterop": false
     },
     "react-router-dom": {
       "src": "../../node_modules/react-router-dom/dist/index.mjs",
       "file": "react-router-dom.js",
-      "fileHash": "114a10bb",
+      "fileHash": "9405bfb9",
       "needsInterop": false
     },
     "recharts": {
       "src": "../../node_modules/recharts/es6/index.js",
       "file": "recharts.js",
-      "fileHash": "8e2586d4",
+      "fileHash": "cd35df89",
       "needsInterop": false
     },
     "xlsx": {
       "src": "../../node_modules/xlsx/xlsx.mjs",
       "file": "xlsx.js",
-      "fileHash": "2a2dcda9",
+      "fileHash": "3d49d8ea",
       "needsInterop": false
     }
   },
@@ -120,14 +120,14 @@
     "chunk-7SRSSUGM": {
       "file": "chunk-7SRSSUGM.js"
     },
-    "chunk-NUNIQJC7": {
-      "file": "chunk-NUNIQJC7.js"
-    },
     "chunk-JPU5VIWL": {
       "file": "chunk-JPU5VIWL.js"
     },
     "chunk-RTMGKO7Z": {
       "file": "chunk-RTMGKO7Z.js"
+    },
+    "chunk-NUNIQJC7": {
+      "file": "chunk-NUNIQJC7.js"
     },
     "chunk-DC5AMYBS": {
       "file": "chunk-DC5AMYBS.js"

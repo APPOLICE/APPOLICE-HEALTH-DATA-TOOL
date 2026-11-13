@@ -1,0 +1,100 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Install client and server dependencies",
+			"type": "shell",
+			"command": "node",
+			"args": [
+				"-e",
+				"const { spawnSync } = require('node:child_process'); const run = (cmd, args, cwd) => { const r = spawnSync(cmd, args, { cwd, stdio: 'inherit', shell: true }); if (r.status !== 0) process.exit(r.status || 1); }; run('node', ['-v'], process.cwd()); run('npm', ['-v'], process.cwd()); run('npm', ['install', '--no-fund', '--no-audit'], 'client'); run('npm', ['install', '--no-fund', '--no-audit'], 'server');"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build client",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"--prefix",
+				"client",
+				"run",
+				"build"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Run report filter check",
+			"type": "shell",
+			"command": "cmd /d /s /c node tmp-report-verification\\report-filter-check.cjs",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build client app",
+			"type": "shell",
+			"command": "npm --prefix client run build",
+			"args": [],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Build UI",
+			"type": "shell",
+			"command": "cmd",
+			"args": [
+				"/d",
+				"/s",
+				"/c",
+				"npm --prefix client run build"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build UI",
+			"type": "shell",
+			"command": "cmd",
+			"args": [
+				"/d",
+				"/s",
+				"/c",
+				"npm --prefix client run build"
+			],
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Build client after modal fix",
+			"type": "shell",
+			"command": "cmd",
+			"args": [
+				"/d",
+				"/s",
+				"/c",
+				"npm --prefix client run build"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Build combined medicines modal",
+			"type": "shell",
+			"command": "cmd",
+			"args": [
+				"/d",
+				"/s",
+				"/c",
+				"npm --prefix client run build"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}
