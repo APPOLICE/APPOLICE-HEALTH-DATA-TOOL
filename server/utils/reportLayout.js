@@ -346,22 +346,13 @@ const isResultOutOfRange = (test = {}, gender = "") => {
 const buildDiagnosisData = (record = {}) => {
   const patient = pickEmployee(record);
   const tests = safeArray(record?.Tests);
-  const panelName = normalizeText(record?.PanelName || record?.panelName || record?.Panel || record?.name || tests[0]?.Group || tests[0]?.Category || "Report");
-  const groupedRows = [];
-  let currentGroup = "";
-
+  const panelName = normalizeText(record?.PanelName || record?.panelName || record?.Panel || record?.name || "Report");
+  const testsByGroup = new Map();
   tests.forEach((test) => {
-    const groupLabel = normalizeText(test?.Group || test?.Category || "");
-    if (groupLabel && groupLabel !== currentGroup && groupLabel !== panelName) {
-      groupedRows.push({
-        type: "group",
-        groupLabel,
-        groupSubLabel: normalizeText(test?.Method ? `(Method: ${test.Method})` : ""),
-      });
-      currentGroup = groupLabel;
-    }
-
-    groupedRows.push({
+    const groupLabel = normalizeText(test?.Panel_Name || test?.panelName || test?.Group || test?.Category || panelName);
+    const groupKey = groupLabel.toLocaleLowerCase();
+    if (!testsByGroup.has(groupKey)) testsByGroup.set(groupKey, { label: groupLabel, rows: [] });
+    testsByGroup.get(groupKey).rows.push({
       type: "row",
       testName: test?.Test_Name || test?.name || "-",
       result: normalizeDiagnosisResult(test),
@@ -371,6 +362,27 @@ const buildDiagnosisData = (record = {}) => {
     });
   });
 
+  const pages = Array.from(testsByGroup.values(), ({ label, rows }) => ({
+    panelName: label,
+    departmentName: getDepartmentName(label, rows),
+    rows,
+  }));
+  const allRows = pages.flatMap((page) => page.rows);
+  if (pages.length === 0) {
+    pages.push({
+      panelName,
+      departmentName: getDepartmentName(panelName, []),
+      rows: [{
+        type: "row",
+        testName: "-",
+        result: "-",
+        resultOutOfRange: false,
+        units: "-",
+        referenceInterval: "-",
+      }],
+    });
+  }
+
   return validate("diagnosis", {
     employeeName: patient.name,
     bloodGroup: patient.bloodGroup || "-",
@@ -378,18 +390,10 @@ const buildDiagnosisData = (record = {}) => {
     dateTime: formatDateTime(tests[0]?.Timestamp || record?.Timestamp || record?.createdAt),
     absNo: patient.absNo || "-",
     sampleType: normalizeText(record?.Sample_Type || record?.sampleType || "Whole Blood EDTA"),
-    departmentName: getDepartmentName(panelName, groupedRows),
+    departmentName: pages[0].departmentName,
     panelName,
-    rows: groupedRows.length > 0
-      ? groupedRows
-      : [{
-          type: "row",
-          testName: "-",
-          result: "-",
-          resultOutOfRange: false,
-          units: "-",
-          referenceInterval: "-",
-        }],
+    rows: allRows.length > 0 ? allRows : pages[0].rows,
+    pages,
   }, [
     "employeeName",
     "bloodGroup",
@@ -559,12 +563,13 @@ const renderPrescriptionBody = (data) => {
 };
 
 const renderDiagnosisBody = (data) => {
-  return `
+  const pages = safeArray(data.pages).length ? data.pages : [data];
+  return pages.map((page) => `
     <section class="report-sheet diagnosis-sheet">
       <div class="report-content">
         <div class="diagnosis-header">
-          <div class="department-name">${escapeHtml(data.departmentName)}</div>
-          <div class="panel-name">${escapeHtml(data.panelName)}</div>
+          <div class="department-name">${escapeHtml(page.departmentName || data.departmentName)}</div>
+          <div class="panel-name">${escapeHtml(page.panelName || data.panelName)}</div>
         </div>
 
         <table class="diagnosis-table">
@@ -577,18 +582,7 @@ const renderDiagnosisBody = (data) => {
             </tr>
           </thead>
           <tbody>
-            ${data.rows.map((row) => {
-              if (row.type === "group") {
-                return `
-                  <tr class="group-row">
-                    <td colspan="4">
-                      <span class="group-label">${escapeHtml(row.groupLabel)}</span>
-                      ${row.groupSubLabel ? `<span class="group-sublabel">${escapeHtml(row.groupSubLabel)}</span>` : ""}
-                    </td>
-                  </tr>
-                `;
-              }
-              return `
+            ${(page.rows || []).map((row) => `
                 <tr>
                   <td>
                     <div class="row-test-name">${escapeHtml(row.testName)}</div>
@@ -597,13 +591,12 @@ const renderDiagnosisBody = (data) => {
                   <td>${escapeHtml(row.units)}</td>
                   <td>${escapeHtml(row.referenceInterval)}</td>
                 </tr>
-              `;
-            }).join("")}
+              `).join("")}
           </tbody>
         </table>
       </div>
     </section>
-  `;
+  `).join("");
 };
 
 const renderXrayBody = (data) => {

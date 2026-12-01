@@ -370,6 +370,8 @@ const createFormTestFromDoctorTest = (test) => {
 
   return {
     Category: category,
+    Panel_ID: String(test?.Panel_ID || "").trim(),
+    Panel_Name: String(test?.Panel_Name || "").trim(),
     Test_ID: master?._id || doctorTestId || "",
     Test_Name: resolvedTestName,
     Result_Value: "",
@@ -506,6 +508,8 @@ const createEmptyTest = () => ({
 
 const mapPanelTestToFormRow = (panelTest = {}, panel = {}) => ({
   Category: String(panel?.category_name || panelTest?.category_name || panelTest?.Group || "").trim(),
+  Panel_ID: String(panel?._id || panel?.id || "").trim(),
+  Panel_Name: String(panel?.name || "").trim(),
   Test_ID: String(panelTest?.test_id || panelTest?._id || "").trim(),
   Test_Name: String(panelTest?.test_name || panelTest?.name || "").trim(),
   Result_Value: "",

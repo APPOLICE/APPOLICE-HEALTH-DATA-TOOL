@@ -19,6 +19,8 @@ const DiagnosisRecordSchema = new Schema(
 
       Group: String,
 
+      Panel_Name: String,
+
       Result_Value: { type: String, required: true },
 
       Reference_Range: String,

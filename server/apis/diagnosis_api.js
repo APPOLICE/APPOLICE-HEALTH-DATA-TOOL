@@ -9,6 +9,8 @@ const Employee = require("../models/employee");
 const FamilyMember = require("../models/family_member");
 const MedicalAction = require("../models/medical_action");
 const DailyVisit = require("../models/daily_visit");
+const DiagnosticPanel = require("../models/diagnostic_panel");
+const DiagnosticPanelTestMapping = require("../models/diagnostic_panel_test_mapping");
 const {
   trimString,
   resolveInstituteIdFromRequest,
@@ -432,6 +434,41 @@ diagnosisApp.post(
         }
       }
 
+      const resolvedTestIds = [...new Set(Tests.map((test) => String(test.Test_ID || "")).filter((id) => mongoose.Types.ObjectId.isValid(id)))];
+      const explicitlyNamedPanelIds = [...new Set(Tests.map((test) => String(test.Panel_ID || "")).filter((id) => mongoose.Types.ObjectId.isValid(id)))];
+      const mappedPanelIds = new Set();
+      const panelIdsByTestId = new Map();
+      if (resolvedTestIds.length) {
+        const mappings = await DiagnosticPanelTestMapping.find({ test_id: { $in: resolvedTestIds } }).lean();
+        mappings.forEach((mapping) => {
+          const testId = String(mapping.test_id);
+          const panelId = String(mapping.panel_id);
+          mappedPanelIds.add(panelId);
+          if (!panelIdsByTestId.has(testId)) panelIdsByTestId.set(testId, []);
+          panelIdsByTestId.get(testId).push(panelId);
+        });
+      }
+      const panelIds = [...new Set([...explicitlyNamedPanelIds, ...mappedPanelIds])];
+      const panelsById = new Map();
+      if (panelIds.length) {
+        const panels = await DiagnosticPanel.find({
+          _id: { $in: panelIds },
+          Institute_ID: Institute_ID,
+          status: "Active"
+        }).select("_id name").sort({ name: 1 }).lean();
+        panels.forEach((panel) => panelsById.set(String(panel._id), panel));
+      }
+      Tests = Tests.map((test) => {
+        const explicitPanel = panelsById.get(String(test.Panel_ID || ""));
+        const mappedPanelId = (panelIdsByTestId.get(String(test.Test_ID || "")) || [])
+          .find((id) => panelsById.has(id));
+        const panel = explicitPanel || panelsById.get(mappedPanelId);
+        return {
+          ...test,
+          Panel_Name: trimString(panel?.name) || trimString(test.Panel_Name) || ""
+        };
+      });
+
       /* -------------------------
          Attach uploaded reports
       ------------------------- */
@@ -503,6 +540,7 @@ diagnosisApp.post(
             Test_ID: test.Test_ID || null,
             Test_Name: test.Test_Name,
             Group: test.Group || "",
+            Panel_Name: test.Panel_Name || "",
             Result_Value: test.Result_Value,
             Reference_Range: test.Reference_Range || "",
             Units: test.Units || "",
@@ -534,6 +572,8 @@ diagnosisApp.post(
 
             existingTest.Result_Value = test.Result_Value;
 
+            if (test.Panel_Name) existingTest.Panel_Name = test.Panel_Name;
+
             existingTest.Reference_Range =
               test.Reference_Range || existingTest.Reference_Range;
 
@@ -556,6 +596,7 @@ diagnosisApp.post(
               Test_ID: test.Test_ID || null,
               Test_Name: test.Test_Name,
               Group: test.Group || "",
+              Panel_Name: test.Panel_Name || "",
               Result_Value: test.Result_Value,
               Reference_Range: test.Reference_Range || "",
               Units: test.Units || "",

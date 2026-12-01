@@ -1668,6 +1668,8 @@ const DoctorPrescriptionForm = () => {
 
   const mapPanelTestToFormRow = (panelTest = {}, panel = {}) => ({
     Category: String(panel?.category_name || panelTest?.category_name || panelTest?.Group || "").trim(),
+    Panel_ID: String(panel?._id || panel?.id || "").trim(),
+    Panel_Name: String(panel?.name || "").trim(),
     Test_ID: String(panelTest?.test_id || panelTest?._id || "").trim(),
     test_id: String(panelTest?.test_id || panelTest?._id || "").trim(),
     Test_Name: String(panelTest?.test_name || panelTest?.name || "").trim(),
@@ -1736,6 +1738,8 @@ const DoctorPrescriptionForm = () => {
           seen.add(key);
           normalizedTests.push({
             ...row,
+            Panel_ID: panelId,
+            Panel_Name: String(panel?.name || "").trim(),
             test_id: testId,
             test_name: testName
           });
@@ -1951,43 +1955,41 @@ const DoctorPrescriptionForm = () => {
                     <h6 className="fw-bold text-dark mb-3">Previous Tests</h6>
                     {(() => {
                       const diagnosisRecords = employeeReport?.diagnosisRecords || [];
-                      const recentTests = diagnosisRecords
-                        .flatMap(record =>
-                          (record?.Tests || []).map((test, index) => ({
-                            key: `${record._id}-${test.Test_ID?._id || test.Test_ID || index}`,
-                            record,
-                            test,
-                            reportDate: test?.Timestamp || getDiagnosisReportDate(record)
-                          }))
-                        )
+                      const recentReports = diagnosisRecords
+                        .filter((record) => Array.isArray(record?.Tests) && record.Tests.length > 0)
+                        .map((record) => ({
+                          record,
+                          reportDate: getDiagnosisReportDate(record)
+                        }))
                         .sort(
                           (a, b) => new Date(b.reportDate || 0) - new Date(a.reportDate || 0)
                         )
                         .slice(0, 5);
 
-                      return recentTests.length > 0 ? (
-                        recentTests.map(({ key, record, test, reportDate }) => {
-                          const status = getReportStatus(test?.Result_Value);
+                      return recentReports.length > 0 ? (
+                        recentReports.map(({ record, reportDate }, index) => {
+                          const tests = record.Tests || [];
+                          const hasResults = tests.some((test) => getReportStatus(test?.Result_Value) === "result out");
                           const visitNotes = buildVisitNotes(record?.visitSummary);
 
                           return (
-                            <div key={key} className="border-bottom pb-2 mb-3">
+                            <div key={record?._id || `${reportDate}-${index}`} className="border-bottom pb-2 mb-3">
                               <div className="d-flex justify-content-between align-items-start gap-2">
                                 <div>
                                   <div className="fw-semibold">
-                                    {test?.Test_Name || test?.Test_ID?.Test_Name || "Unknown Test"}
+                                    Diagnostic Report
                                   </div>
                                   <small className="text-muted">
                                     {formatDateDMY(reportDate)}
                                   </small>
                                 </div>
-                                <span className={`badge ${status === "result out" ? "bg-success" : "bg-warning text-dark"}`}>
-                                  {status}
+                                <span className={`badge ${hasResults ? "bg-success" : "bg-warning text-dark"}`}>
+                                  {hasResults ? "result out" : "pending"}
                                 </span>
                               </div>
 
                               <div className="small mt-2">
-                                Result: {status === "result out" ? `${test?.Result_Value || "-"} ${test?.Units || test?.Test_ID?.Units || ""}`.trim() : "Pending"}
+                                {tests.length} {tests.length === 1 ? "test" : "tests"}
                               </div>
 
                               {visitNotes && (
@@ -1999,7 +2001,7 @@ const DoctorPrescriptionForm = () => {
                               <button
                                 type="button"
                                 className="btn btn-sm btn-outline-primary view-action"
-                                onClick={() => setSelectedDiagnosisReport({ record, test })}
+                                onClick={() => setSelectedDiagnosisReport({ record })}
                               >
                                 View
                               </button>
